@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OmegAgenda</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.3s; }
+        .hidden { display: none !important; }
+
+        /* Pantalla de Privacidad (Sensor de Proximidad DiarioActivity) */
+        #pantallaPrivacidad {
+            position: fixed; inset: 0; background: #000000; color: #333;
+            z-index: 9999; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+        }
+
+        /* Toast Nativo */
+        #toastBox {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.92); color: #fff; padding: 10px 20px;
+            border-radius: 24px; font-size: 14px; z-index: 9000;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s;
+        }
+        #toastBox.show { opacity: 1; }
+
+        /* Login y Registro */
+        .auth-container {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+        }
+        .auth-card {
+            background: var(--card); padding: 28px; border-radius: 16px;
+            width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .auth-card h1 { margin: 0 0 8px; color: var(--primary); text-align: center; }
+        .auth-card p { margin: 0 0 20px; color: #64748b; text-align: center; font-size: 14px; }
+
+        /* Layout App Principal + Drawer */
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 260px; background: var(--primary); color: #fff; padding: 20px 14px;
+            display: flex; flex-direction: column; gap: 8px; transition: transform 0.3s;
+        }
+        .sidebar h2 { margin: 0 0 16px; font-size: 20px; padding: 0 10px; }
+        .nav-item {
+            background: transparent; border: none; color: #e2e8f0; text-align: left;
+            padding: 12px 14px; border-radius: 10px; font-size: 15px; cursor: pointer;
+        }
+        .nav-item.active, .nav-item:hover { background: rgba(255,255,255,0.18); color: #fff; font-weight: 600; }
+
+        .main-area { flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: var(--primary); color: #fff; padding: 12px 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .icon-btn {
+            background: rgba(255,255,255,0.15); border: none; color: #fff;
+            width: 38px; height: 38px; border-radius: 50%; font-size: 18px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        #avatarTop { width: 100%; height: 100%; object-fit: cover; }
+
+        .content { padding: 16px; max-width: 1100px; width: 100%; margin: 0 auto; }
+        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        @media (min-width: 768px) {
+            .grid-2 { grid-template-columns: 1.3fr 1fr; }
+            #btnMenuHamburguesa { display: none; }
+        }
+        @media (max-width: 767px) {
+            .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1000; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .drawer-backdrop {
+                position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 999;
+            }
+        }
+
+        .card {
+            background: var(--card); border-radius: 14px; padding: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px;
+        }
+        .card h3 { margin-top: 0; color: var(--primary); }
+
+        input, textarea, select {
+            width: 100%; padding: 10px 12px; margin: 6px 0 14px; border: 1px solid #cbd5e1;
+            border-radius: 8px; font-size: 15px;
+        }
+        .btn {
+            width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 15px;
+            font-weight: 600; cursor: pointer; background: var(--primary-light); color: #fff; margin-bottom: 8px;
+        }
+        .btn-success { background: var(--accent); }
+        .btn-danger { background: var(--danger); }
+        .btn-outline { background: #e2e8f0; color: var(--text); }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-row .btn { flex: 1; min-width: 90px; }
+
+        /* Cuadrícula de Calendario */
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .cal-day-name { font-weight: 700; font-size: 12px; color: #64748b; padding: 6px 0; }
+        .cal-cell {
+            padding: 10px 4px; border-radius: 8px; background: #f8fafc; cursor: pointer;
+            font-weight: 600; position: relative; border: 1px solid #e2e8f0;
+        }
+        .cal-cell:hover { background: #dbeafe; }
+        .cal-cell.has-event { background: #dcfce7; border-color: #22c55e; color: #166534; }
+        .cal-cell.empty { background: transparent; border: none; cursor: default; }
+
+        /* Mascota y Animaciones (R.anim.fade y R.anim.saludar) */
+        .mascot-box { text-align: center; padding: 12px; }
+        #ivMascota {
+            width: 120px; height: 120px; border-radius: 50%; background: #ffffff;
+            border: 2px solid #dbeafe; display: inline-flex; align-items: center;
+            justify-content: center; margin: 10px 0; overflow: hidden; user-select: none;
+        }
+        @keyframes animFade {
+            0% { opacity: 1; }
+            50% { opacity: 0.15; }
+            100% { opacity: 1; }
+        }
+        @keyframes animSaludar {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-18deg) scale(1.1); }
+            50% { transform: rotate(18deg) scale(1.1); }
+            75% { transform: rotate(-12deg) scale(1.05); }
+        }
+        .anim-fade { animation: animFade 1.2s ease-in-out; }
+        .anim-saludar { animation: animSaludar 1s ease-in-out; }
+
+        /* Modal GestorEventoActivity */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+            display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 2000;
+        }
+        .modal-box {
+            background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toastBox"></div>
+
+    <!-- Pantalla Negra por Sensor de Proximidad (DiarioActivity) -->
+    <div id="pantallaPrivacidad" class="hidden">
+        <h2>Modo Privacidad Activo</h2>
+        <p>Sensor de proximidad cubierto. Descubre el sensor para volver.</p>
+        <button class="btn" style="max-width:220px" onclick="togglePrivacidadManual(false)">Desbloquear vista</button>
+    </div>
+
+    <!-- PANTALLA 1: BIENVENIDA / LOGIN Y REGISTRO -->
+    <section id="vistaAuth" class="auth-container">
+        <div class="auth-card" id="cardLogin">
+            <h1>OmegAgenda</h1>
+            <p>Tu agenda híbrida inteligente</p>
+            <label>Correo electrónico</label>
+            <input type="email" id="etCorreoLogin" value="gael@omegagenda.com" placeholder="correo@ejemplo.com">
+            <label>Contraseña</label>
+            <input type="password" id="etPasswordLogin" value="1234" placeholder="••••••••">
+            <button class="btn" onclick="iniciarSesion()">Iniciar Sesión</button>
+            <button class="btn btn-outline" onclick="mostrarRegistro(true)">Crear una cuenta nueva</button>
+        </div>
+
+        <div class="auth-card hidden" id="cardRegistro">
+            <h1>Registro</h1>
+            <p>Crea tu perfil en SQLite</p>
+            <label>Nombre completo</label>
+            <input type="text" id="regNombre" placeholder="Ej. Gael">
+            <label>Correo electrónico</label>
+            <input type="email" id="regCorreo" placeholder="correo@ejemplo.com">
+            <label>Contraseña</label>
+            <input type="password" id="regPassword" placeholder="••••••••">
+            <label>País</label>
+            <input type="text" id="regPais" value="México">
+            <label>Ciudad</label>
+            <input type="text" id="regCiudad" value="Cancún">
+            <button class="btn btn-success" onclick="registrarUsuario()">Registrarme</button>
+            <button class="btn btn-outline" onclick="mostrarRegistro(false)">Volver al inicio de sesión</button>
+        </div>
+    </section>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <section id="vistaApp" class="app-shell hidden">
+        <div id="drawerBackdrop" class="drawer-backdrop hidden" onclick="toggleDrawer(false)"></div>
+
+        <!-- Menú Lateral (DrawerLayout) -->
+       <aside id="sidebar" class="sidebar">
+            <div style="display:flex; align-items:center; gap:10px; padding:0 10px; margin-bottom:16px;">
+                <img src="img/megagenda.png" alt="Megagenda" style="width:40px; height:40px; border-radius:50%; background:#ffffff; object-fit:contain; padding:2px;">
+                <h2 style="margin:0;">OmegAgenda</h2>
+            </div>
+            <button class="nav-item active" data-tab="tabCalendario" onclick="cambiarVista('tabCalendario', this)">📅 Calendario</button>
+            <button class="nav-item" data-tab="tabDiario" onclick="cambiarVista('tabDiario', this)">📔 Mi Diario Personal</button>
+            <button class="nav-item" data-tab="tabEntrenamiento" onclick="cambiarVista('tabEntrenamiento', this)">🏋️ Entrenamiento</button>
+            <button class="nav-item" data-tab="tabPerfil" onclick="cambiarVista('tabPerfil', this)">👤 Perfil de Usuario</button>
+            <button class="nav-item" data-tab="tabAjustes" onclick="cambiarVista('tabAjustes', this)">⚙️ Ajustes y Música</button>
+        </aside>
+
+        <div class="main-area">
+            <!-- Barra Superior (CalendarioActivity) -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="btnMenuHamburguesa" class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+                    <strong id="tituloTopbar">Calendario</strong>
+                </div>
+                <div class="topbar-right">
+                    <button class="icon-btn" title="Perfil" onclick="cambiarVista('tabPerfil')">
+                        <img id="avatarTop" src="" alt="Perfil" class="hidden">
+                        <span id="avatarIcono">👤</span>
+                    </button>
+                    <button class="icon-btn" title="Ajustes" onclick="cambiarVista('tabAjustes')">⚙️</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- MÓDULO 1: CALENDARIO Y MASCOTA -->
+                <div id="tabCalendario" class="tab-view">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="cal-header">
+                                <button class="icon-btn" style="background:var(--primary)" onclick="cambiarMes(-1)">◀</button>
+                                <h3 id="mesAnioLabel" style="margin:0">Noviembre 2026</h3>
+                                <button class="icon-btn" style="background:var(--primary)" onclick="cambiarMes(1)">▶</button>
+                            </div>
+                            <div class="cal-grid">
+                                <div class="cal-day-name">Dom</div>
+                                <div class="cal-day-name">Lun</div>
+                                <div class="cal-day-name">Mar</div>
+                                <div class="cal-day-name">Mié</div>
+                                <div class="cal-day-name">Jue</div>
+                                <div class="cal-day-name">Vie</div>
+                                <div class="cal-day-name">Sáb</div>
+                            </div>
+                            <div id="calDiasGrid" class="cal-grid"></div>
+                            <p style="font-size:12px; color:#64748b; margin-top:12px">
+                                Toca cualquier día para agregar, editar o eliminar una tarea en SQLite. Los días en verde ya tienen registro.
+                            </p>
+                        </div>
+
+                        <div class="card mascot-box">
+                           <h3>Asistente OmegAgenda</h3>
+                        <div id="ivMascota">
+                            <img src="img/megagenda.png" alt="Megagenda" style="width:90%; height:90%; object-fit:contain;">
+                        </div>
+                            <p id="saludoUsuarioText">¡Hola! Selecciona una fecha en tu calendario.</p>
+                            <div class="btn-row">
+                                <button class="btn" onclick="animarMascota('anim-fade')">Animar Fade</button>
+                                <button class="btn btn-success" onclick="animarMascota('anim-saludar')">Animar Saludar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MÓDULO 2: DIARIO PERSONAL + SENSORES + AUDIO -->
+                <div id="tabDiario" class="tab-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <h3>Mi Diario Personal</h3>
+                            <p id="estadoSensorProx" style="font-size:13px; color:#1e3a8a; font-weight:600; margin:4px 0 10px;">Sensor de proximidad: esperando lectura del teléfono...</p>
+                            <textarea id="etNotaDiario" rows="6" placeholder="Escribe tus notas del día aquí... (Agita el teléfono para borrar)"></textarea>
+                            <button class="btn btn-success" onclick="guardarDiarioInterno()">Guardar en Memoria Interna</button>
+                            <div class="btn-row">
+                                <button class="btn btn-outline" onclick="simularAgitacion()">Simular Agitar (Borrar)</button>
+                                <button class="btn btn-outline" onclick="togglePrivacidadManual(true)">Probar Sensor Proximidad</button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Nota de Voz / Audio del Diario</h3>
+                            <p id="tvEstadoAudio" style="font-weight:600; color:var(--primary)">Ningún audio cargado</p>
+                            <input type="file" id="inputAudioDiario" accept="audio/*" onchange="cargarAudioDiario(event)">
+                            <div class="btn-row">
+                                <button class="btn btn-success" onclick="audioDiarioCtrl('play')">▶ Play</button>
+                                <button class="btn" onclick="audioDiarioCtrl('pause')">⏸ Pause</button>
+                                <button class="btn" onclick="audioDiarioCtrl('resume')">⏯ Resume</button>
+                                <button class="btn btn-danger" onclick="audioDiarioCtrl('stop')">⏹ Stop</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MÓDULO 3: PLANIFICADOR DE ENTRENAMIENTO -->
+                <div id="tabEntrenamiento" class="tab-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <h3>Datos Físicos y Zonas a Trabajar</h3>
+                            <label>Edad (años)</label>
+                            <input type="number" id="etEdad" placeholder="Ej. 22">
+                            <label>Peso (kg)</label>
+                            <input type="number" id="etPeso" step="0.1" placeholder="Ej. 75.5">
+                            <label>Estatura (cm)</label>
+                            <input type="number" id="etEstatura" placeholder="Ej. 175">
+
+                            <div style="margin: 10px 0 16px;">
+                                <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                                    <input type="checkbox" id="cbAbdomen" style="width:auto; margin:0;"> Abdomen (Core)
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                                    <input type="checkbox" id="cbPierna" style="width:auto; margin:0;"> Pierna (Tren Inferior)
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px;">
+                                    <input type="checkbox" id="cbBrazo" style="width:auto; margin:0;"> Brazo (Tren Superior)
+                                </label>
+                            </div>
+                            <button class="btn btn-success" onclick="generarRutina()">Generar Plan Personalizado</button>
+                        </div>
+
+                        <div class="card">
+                            <h3>Resultado del Plan</h3>
+                            <pre id="tvResultadoPlan" style="white-space:pre-wrap; font-family:inherit; background:#f8fafc; padding:14px; border-radius:8px; min-height:180px;">Completa tus datos y presiona "Generar Plan Personalizado".</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MÓDULO 4: PERFIL DE USUARIO Y CÁMARA -->
+                <div id="tabPerfil" class="tab-view hidden">
+                    <div class="card" style="max-width:520px; margin:0 auto;">
+                        <h3>Perfil de Usuario</h3>
+                        <div style="text-align:center; margin-bottom:16px;">
+                            <img id="imgPerfilPreview" src="" alt="Foto de perfil" style="width:110px; height:110px; border-radius:50%; object-fit:cover; background:#e2e8f0;">
+                            <div class="btn-row" style="margin-top:10px;">
+                                <button class="btn" onclick="tomarFotoPerfil()">📷 Cámara</button>
+                                <button class="btn btn-outline" onclick="document.getElementById('inputGaleria').click()">🖼️ Galería</button>
+                            </div>
+                            <input type="file" id="inputGaleria" accept="image/*" class="hidden" onchange="seleccionarFotoGaleria(event)">
+                        </div>
+                        <label>Nombre</label>
+                        <input type="text" id="perfNombre">
+                        <label>Correo (solo lectura)</label>
+                        <input type="email" id="perfCorreo" readonly style="background:#f1f5f9;">
+                        <label>País</label>
+                        <input type="text" id="perfPais">
+                        <label>Ciudad</label>
+                        <input type="text" id="perfCiudad">
+                        <button class="btn btn-success" onclick="guardarPerfil()">Guardar Cambios en SQLite</button>
+                    </div>
+                </div>
+
+                <!-- MÓDULO 5: AJUSTES Y SERVICIO GLOBAL DE MÚSICA -->
+                <div id="tabAjustes" class="tab-view hidden">
+                    <div class="card" style="max-width:520px; margin:0 auto;">
+                        <h3>Ajustes de Música Ambiental</h3>
+                        <p id="lblPistaActual" style="font-weight:600; color:var(--primary)">Pista 1 de 3: cancion_uno.mp3</p>
+                        <label>Volumen Global (<span id="lblVolumen">50</span>%)</label>
+                        <input type="range" id="sbVolumen" min="0" max="100" value="50" oninput="cambiarVolumenGlobal(this.value)">
+                        <div class="btn-row">
+                            <button class="btn btn-outline" onclick="controlMusicaGlobal('ANTERIOR')">⏮ Anterior</button>
+                            <button class="btn" id="btnMusicaPausa" onclick="controlMusicaGlobal('PAUSA_PLAY')">⏸ Pausa</button>
+                            <button class="btn btn-outline" onclick="controlMusicaGlobal('SIGUIENTE')">⏭ Siguiente</button>
+                        </div>
+                        <hr style="margin:20px 0; border:none; border-top:1px solid #e2e8f0;">
+                        <button class="btn btn-danger" onclick="cerrarSesion()">Cerrar Sesión</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </section>
+
+    <!-- MODAL GESTOR DE EVENTOS (GestorEventoActivity.java) -->
+    <div id="modalEvento" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 id="modalFechaTitulo" style="margin-top:0; color:var(--primary)">Tarea del día</h3>
+            <label>Nombre de la tarea</label>
+            <input type="text" id="etTituloEvento" placeholder="Ej. Entrega de proyecto híbrido">
+            <label>Descripción / Notas</label>
+            <textarea id="etNotasEvento" rows="4" placeholder="Detalles adicionales..."></textarea>
+            <div class="btn-row">
+                <button class="btn btn-outline" onclick="cerrarModalEvento()">Cancelar</button>
+                <button class="btn btn-success" id="btnGuardarEvento" onclick="guardarEventoSQL()">Guardar Tarea</button>
+            </div>
+            <button class="btn btn-danger hidden" id="btnEliminarEvento" onclick="eliminarEventoSQL()">Eliminar Tarea</button>
+        </div>
+    </div>
+
+    <script src="cordova.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

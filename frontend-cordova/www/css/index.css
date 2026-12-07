@@ -1,0 +1,210 @@
+:root {
+    --ion-color-primary: #1e3a8a;
+    --ion-color-secondary: #0f766e;
+    --ion-color-tertiary: #4338ca;
+}
+
+/* Modo Nocturno activado por Sensor de Luz Ambiental */
+body.dark-theme {
+    --ion-background-color: #121212;
+    --ion-text-color: #f3f4f6;
+    --ion-card-background: #1e1e26;
+    --ion-item-background: #1e1e26;
+    --ion-toolbar-background: #0f172a;
+}
+
+/* Pantalla de Login */
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+}
+
+.login-card {
+    width: 90%;
+    max-width: 400px;
+    border-radius: 14px;
+}
+
+.logo-circulo {
+    width: 64px;
+    height: 64px;
+    background: #1e3a8a;
+    color: white;
+    font-size: 32px;
+    font-weight: bold;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px auto;
+}
+
+.texto-error {
+    color: #dc2626;
+    text-align: center;
+    font-weight: 600;
+    margin-top: 10px;
+}
+
+/* Navigation Drawer Header */
+.drawer-perfil-header {
+    background: #172554;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+.drawer-perfil-header img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid white;
+}
+
+.drawer-perfil-header h3 {
+    margin: 8px 0 2px 0;
+    font-size: 18px;
+}
+
+.drawer-perfil-header p {
+    margin: 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+/* Control de Secciones */
+.seccion-activa { display: block; }
+.seccion-oculta { display: none; }
+
+/* Calendario Visual Interactivo */
+.cabecera-calendario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dias-semana, .cuadricula-dias {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    gap: 4px;
+}
+
+.dias-semana span {
+    font-weight: bold;
+    font-size: 12px;
+    padding: 6px 0;
+    color: var(--ion-color-primary);
+}
+
+.celda-dia {
+    padding: 10px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    background: rgba(148, 163, 184, 0.12);
+    position: relative;
+}
+
+.celda-dia:hover {
+    background: rgba(30, 58, 138, 0.25);
+}
+
+.celda-dia.dia-seleccionado {
+    background: #1e3a8a;
+    color: white;
+    font-weight: bold;
+}
+
+.celda-dia.tiene-evento::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #dc2626;
+    border-radius: 50%;
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* Tarjetas de Registros */
+.item-card {
+    border-left: 5px solid #1e3a8a;
+    background: rgba(148, 163, 184, 0.1);
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.item-card.prioridad-Alta { border-left-color: #dc2626; }
+.item-card.prioridad-Media { border-left-color: #d97706; }
+.item-card.prioridad-Baja { border-left-color: #16a34a; }
+.item-card.completada { opacity: 0.6; text-decoration: line-through; }
+
+.item-card h4 { margin: 0 0 4px 0; font-weight: bold; }
+.item-card p { margin: 0 0 8px 0; font-size: 13px; }
+
+.preview-img {
+    width: 100%;
+    max-height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.foto-perfil-grande {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 0 auto;
+    display: block;
+    border: 3px solid #1e3a8a;
+}
+
+/* Sensores y Música */
+.controles-musica {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.caja-sensor {
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.12);
+}
+
+.lectura-sensor {
+    font-family: monospace;
+    font-weight: bold;
+    color: #0f766e;
+}
+
+/* Toast Feedback */
+.toast-oculto { display: none; }
+.toast-visible {
+    display: block;
+    background: #166534;
+    color: white;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+.toast-error {
+    display: block;
+    background: #991b1b;
+    color: white;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 12px;
+}

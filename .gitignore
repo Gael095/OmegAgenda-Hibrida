@@ -1,0 +1,7 @@
+﻿**/node_modules/
+*.exe
+frontend-cordova/platforms/android/.gradle/
+frontend-cordova/platforms/android/build/
+frontend-cordova/platforms/android/app/build/
+frontend-cordova/platforms/android/CordovaLib/build/
+frontend-cordova/platforms/browser/
